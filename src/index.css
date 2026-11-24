@@ -121,3 +121,12 @@ body {
   font-family: system-ui, -apple-system, sans-serif;
   direction: rtl;
 }
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #e8edf5; /* رنگ پس‌زمینه یکدست با صحنه انبار */
+}
