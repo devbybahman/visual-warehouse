@@ -144,43 +144,97 @@ function Forklift({ position }: { position: [number, number, number] }) {
 }
 
 // ساختمان انبار و داک‌های D1 تا D4 با کرکره آبی
+// ساختمان کامل انبار با دیوارها، سقف صنعتی و یونیت‌های تهویه
 function WarehouseBuilding() {
     const docks = ['D1', 'D2', 'D3', 'D4'];
+    const buildingWidth = 26;
+    const buildingHeight = 5;
+    const buildingDepth = 10;
 
     return (
         <group position={[0, 0, -5]}>
-            {/* دیوار اصلی انبار (سفید/خاکستری روشن صنعتی) */}
-            <mesh position={[0, 2.5, 0]}>
-                <boxGeometry args={[26, 5, 1]} />
-                <meshStandardMaterial color="#f1f5f9" roughness={0.9} />
-            </mesh>
-            {/* نوار سقف آبی انبار */}
-            <mesh position={[0, 5.1, 0]}>
-                <boxGeometry args={[26.2, 0.3, 1.2]} />
-                <meshStandardMaterial color="#1d4ed8" />
+            {/* ۱. دیوار جلویی (نمای داک‌ها) */}
+            <mesh position={[0, buildingHeight / 2, 0]} receiveShadow castShadow>
+                <boxGeometry args={[buildingWidth, buildingHeight, 0.4]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.8} />
             </mesh>
 
-            {/* داک‌های تخلیه بار */}
+            {/* ۲. دیوار پشتی */}
+            <mesh position={[0, buildingHeight / 2, -buildingDepth]} receiveShadow>
+                <boxGeometry args={[buildingWidth, buildingHeight, 0.4]} />
+                <meshStandardMaterial color="#e2e8f0" roughness={0.9} />
+            </mesh>
+
+            {/* ۳. دیوارهای کناری (چپ و راست) */}
+            <mesh position={[-buildingWidth / 2, buildingHeight / 2, -buildingDepth / 2]} receiveShadow castShadow>
+                <boxGeometry args={[0.4, buildingHeight, buildingDepth]} />
+                <meshStandardMaterial color="#f1f5f9" roughness={0.8} />
+            </mesh>
+            <mesh position={[buildingWidth / 2, buildingHeight / 2, -buildingDepth / 2]} receiveShadow castShadow>
+                <boxGeometry args={[0.4, buildingHeight, buildingDepth]} />
+                <meshStandardMaterial color="#f1f5f9" roughness={0.8} />
+            </mesh>
+
+            {/* ۴. سقف صنعتی تخت انبار */}
+            <mesh position={[0, buildingHeight + 0.05, -buildingDepth / 2]} receiveShadow>
+                <boxGeometry args={[buildingWidth + 0.2, 0.15, buildingDepth + 0.2]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
+            </mesh>
+
+            {/* ۵. نوار فلاشینگ آبی دور تا دور لبه سقف (Roof Trim) */}
+            {/* لبه جلو */}
+            <mesh position={[0, buildingHeight + 0.2, 0.15]}>
+                <boxGeometry args={[buildingWidth + 0.6, 0.35, 0.3]} />
+                <meshStandardMaterial color="#1d4ed8" roughness={0.4} />
+            </mesh>
+            {/* لبه چپ */}
+            <mesh position={[-buildingWidth / 2 - 0.15, buildingHeight + 0.2, -buildingDepth / 2]}>
+                <boxGeometry args={[0.3, 0.35, buildingDepth + 0.6]} />
+                <meshStandardMaterial color="#1d4ed8" roughness={0.4} />
+            </mesh>
+            {/* لبه راست */}
+            <mesh position={[buildingWidth / 2 + 0.15, buildingHeight + 0.2, -buildingDepth / 2]}>
+                <boxGeometry args={[0.3, 0.35, buildingDepth + 0.6]} />
+                <meshStandardMaterial color="#1d4ed8" roughness={0.4} />
+            </mesh>
+
+            {/* ۶. یونیت‌های تهویه صنعتی (HVAC) روی سقف برای زیبایی بصری */}
+            {[-5, 4].map((x, idx) => (
+                <group key={idx} position={[x, buildingHeight + 0.45, -5]}>
+                    <mesh castShadow>
+                        <boxGeometry args={[1.8, 0.7, 1.4]} />
+                        <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.4} />
+                    </mesh>
+                    <mesh position={[0, 0.4, 0]}>
+                        <cylinderGeometry args={[0.45, 0.45, 0.15, 16]} />
+                        <meshStandardMaterial color="#334155" />
+                    </mesh>
+                </group>
+            ))}
+
+            {/* ۷. دهانه‌های داک و کرکره‌ها */}
             {docks.map((dock, i) => {
                 const xPos = -7.5 + i * 4.8;
                 return (
-                    <group key={dock} position={[xPos, 0, 0.51]}>
+                    <group key={dock} position={[xPos, 0, 0.22]}>
                         {/* دهانه ورودی داک */}
                         <mesh position={[0, 1.3, 0]}>
                             <planeGeometry args={[2.4, 2.6]} />
                             <meshStandardMaterial color="#0f172a" />
                         </mesh>
-                        {/* فریم آبی دور داک */}
+                        {/* فریم بالای داک */}
                         <mesh position={[0, 2.65, 0.02]}>
                             <planeGeometry args={[2.6, 0.3]} />
                             <meshStandardMaterial color="#1e40af" />
                         </mesh>
-                        {/* نام داک روی تابلو (D1, D2, ...) */}
+                        {/* کد داک */}
                         <Html position={[0, 2.65, 0.05]} center transform>
-                            <div className="text-[9px] font-black text-white px-2 tracking-wider">{dock}</div>
+                            <div className="text-[9px] font-black text-white px-2 tracking-wider select-none">
+                                {dock}
+                            </div>
                         </Html>
-                        {/* کارتن‌های داخل دهانه داک */}
-                        <mesh position={[0, 0.5, -0.3]}>
+                        {/* کارتن‌های آماده داخل ورودی داک */}
+                        <mesh position={[0, 0.5, -0.4]}>
                             <boxGeometry args={[1, 1, 1]} />
                             <meshStandardMaterial color="#d4a373" />
                         </mesh>
@@ -239,25 +293,26 @@ export default function IsometricWarehouse({ receipts, selectedReceiptId, onSele
                 {/* لیفتراک زرد در حال جابجایی بار */}
                 <Forklift position={[-2, 0, 1.5]} />
 
-                {/* پالت‌های کالا روی زمین همراه با پین‌های آبی هوشمند */}
-                <CargoPallet
-                    position={[2, 0, 2.5]}
-                    receipt={receipts[0]}
-                    isSelected={selectedReceiptId === receipts[0]?.id}
-                    onSelect={() => receipts[0] && onSelectReceipt(receipts[0].id)}
-                />
-                <CargoPallet
-                    position={[4.2, 0, 2.5]}
-                    receipt={receipts[1]}
-                    isSelected={selectedReceiptId === receipts[1]?.id}
-                    onSelect={() => receipts[1] && onSelectReceipt(receipts[1].id)}
-                />
-                <CargoPallet
-                    position={[3.1, 0, 4.5]}
-                    receipt={receipts[2]}
-                    isSelected={selectedReceiptId === receipts[2]?.id}
-                    onSelect={() => receipts[2] && onSelectReceipt(receipts[2].id)}
-                />
+                {/* پالت‌های در حال تخلیه در محوطه (کاملاً داینامیک بر اساس محموله‌های Unloading) */}
+                {receipts.map((receipt, index) => {
+                    const slotPositions: [number, number, number][] = [
+                        [2, 0, 2.5],
+                        [4.2, 0, 2.5],
+                        [3.1, 0, 4.5],
+                        [5.5, 0, 4.5]
+                    ];
+                    const position = slotPositions[index] || [2 + index * 1.8, 0, 2.5];
+
+                    return (
+                        <CargoPallet
+                            key={receipt.id}
+                            position={position}
+                            receipt={receipt}
+                            isSelected={selectedReceiptId === receipt.id}
+                            onSelect={() => onSelectReceipt(receipt.id)}
+                        />
+                    );
+                })}
 
                 <OrbitControls
                     ref={controlsRef}

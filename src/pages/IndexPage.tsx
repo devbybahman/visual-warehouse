@@ -17,8 +17,7 @@ import {
     RotateCcw,
     Home,
     X,
-    ChevronRight,
-    Sparkles
+    ChevronRight
 } from 'lucide-react';
 
 export default function IndexPage() {
@@ -26,6 +25,28 @@ export default function IndexPage() {
     const [selectedReceiptId, setSelectedReceiptId] = useState<number | null>(null);
     const [receiptDetail, setReceiptDetail] = useState<InboundReceiptDetail | null>(null);
     const [showQCModal, setShowQCModal] = useState(false);
+    const [currentTime, setCurrentTime] = useState(new Date());
+
+    useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        return () => clearInterval(timer);
+    }, []);
+    // تبدیل وضعیت‌های سیستم به فارسی به همراه استایل اختصاصی
+    const getStatusBadge = (status: string) => {
+        switch (status) {
+            case 'Shipped':
+                return { label: 'در انتظار بازرسی', style: 'bg-amber-50 text-amber-600 border-amber-200' };
+            case 'UnderInspection':
+                return { label: 'در حال بازرسی و تخلیه', style: 'bg-blue-50 text-blue-600 border-blue-200 animate-pulse' };
+            case 'Completed':
+                return { label: 'تایید و شارژ شده', style: 'bg-emerald-50 text-emerald-600 border-emerald-200' };
+            case 'Cancelled':
+                return { label: 'لغو و مرجوع شده', style: 'bg-rose-50 text-rose-600 border-rose-200' };
+            default:
+                return { label: status, style: 'bg-slate-50 text-slate-600 border-slate-200' };
+        }
+    };
+
 
     // لود جزئیات یک رسید
     const loadDetail = useCallback(async (id: number) => {
@@ -112,61 +133,71 @@ export default function IndexPage() {
 
             {/* رندر صحنه سه‌بعدی ایزومتریک */}
             <IsometricWarehouse
-                receipts={receipts}
+                receipts={receipts.filter(r => r.status === 'UnderInspection')}
                 selectedReceiptId={selectedReceiptId}
                 onSelectReceipt={(id) => loadDetail(id)}
             />
 
             {/* ۱. نوار ناوبری اصلی بالا (دقیقاً مثل تصویر WareTrack) */}
-            <header className="absolute top-4 left-6 right-6 h-14 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 px-6 flex items-center justify-between z-20">
+            <header className="absolute top-4 left-6 right-6 h-14 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 px-6 flex items-center justify-between z-20" dir="rtl">
 
-                {/* برند و لوگو */}
+                {/* برند و لوگوی تکنولایف */}
                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center text-white font-black text-base shadow-md shadow-blue-500/30">
-                        W
-                    </div>
-                    <span className="font-extrabold text-xl text-slate-900 tracking-tight">WareTrack</span>
+                    <img
+                        src="https://www.technolife.com/image/static_logo_techno_new.svg"
+                        alt="Technolife"
+                        className="h-6 w-auto object-contain"
+                    />
+                    <span className="text-[11px] font-bold text-slate-400 border-r border-slate-200 pr-3 hidden sm:inline">
+            سامانه دیجیتال پذیرش و رسید انبار
+        </span>
                 </div>
 
-                {/* سرچ‌بار وسط */}
+                {/* سرچ‌بار راست‌چین */}
                 <div className="relative w-96">
-                    <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
+                    <Search className="absolute right-3.5 top-2.5 w-4 h-4 text-slate-400" />
                     <input
                         type="text"
-                        placeholder="Search sites, trucks, pallets, shipments..."
-                        className="w-full bg-slate-50 border border-slate-200/90 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                        placeholder="جستجوی شماره رسید، پالت، فروشنده، بارکد..."
+                        className="w-full bg-slate-50 border border-slate-200/90 rounded-xl pr-10 pl-4 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition text-right"
                     />
                 </div>
 
-                {/* اکشن‌های سمت راست (انتخاب انبار، وضعیت لایو و پروفایل) */}
-                <div className="flex items-center gap-4">
+                {/* اکشن‌های سمت چپ (انتخاب داک، لایو و پروفایل امیر رنجبر) */}
+                <div className="flex items-center gap-3">
+
+                    {/* انتخاب سوله */}
                     <div className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer transition">
                         <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                        <span className="text-xs font-semibold text-slate-700">Central Dock — WH-04</span>
+                        <span className="text-xs font-semibold text-slate-700">سکوی تخلیه مرکزی — سوله ۰۴</span>
                     </div>
 
+                    {/* وضعیت لایو */}
+                    {/* وضعیت لایو همراه تاریخ و ساعت شمسی جاری */}
                     <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-3 py-1 rounded-xl text-xs font-semibold">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>Live 20:37</span>
+                        <span className="">
+         {currentTime.toLocaleDateString('fa-IR', { day: 'numeric', month: 'long' })} — {currentTime.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
+    </span>
                     </div>
 
+                    {/* نوتیفیکیشن */}
                     <button className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition">
                         <Bell className="w-4 h-4" />
                     </button>
 
-                    {/* پروفایل */}
-                    <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white text-xs font-bold shadow-sm">
-                            AC
+                    {/* پروفایل مدیر عملیات انبار */}
+                    <div className="flex items-center gap-2.5 pr-3 border-r border-slate-200">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white text-xs font-bold shadow-sm ">
+                            AR
                         </div>
-                        <div className="text-left hidden md:block">
-                            <div className="text-xs font-bold text-slate-800 leading-tight">Alex Chen</div>
-                            <div className="text-[10px] text-slate-400">Operations Manager</div>
+                        <div className="text-right hidden md:block">
+                            <div className="text-xs font-bold text-slate-800 leading-tight">Amir Ranjbar</div>
+                            <div className="text-[10px] text-slate-400">مدیر عملیات انبار</div>
                         </div>
                     </div>
                 </div>
             </header>
-
             {/* ۲. کارت‌های ۳ گانه شاخص‌های کلیدی (Top-Left KPI Cards) */}
             <div className="absolute top-22 left-6 flex gap-3 z-10">
 
@@ -227,7 +258,7 @@ export default function IndexPage() {
 
             {/* ۴. پنل جزئیات و بازرسی رسید فعال (شناور سمت راست، دقیقاً مثل کارت CHARGER C1 در عکس) */}
             {receiptDetail && (
-                <div className="absolute top-44 right-6 w-96 bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-xl border border-slate-200/80 z-20 transition-all">
+                <div className="absolute top-44 right-6 w-96 bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-xl border border-slate-200/80 z-20 transition-all" dir="rtl">
 
                     <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div className="flex items-center gap-3">
@@ -236,12 +267,12 @@ export default function IndexPage() {
                             </div>
                             <div>
                                 <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">
-                                    DOCK 01 • {receiptDetail.sellerShopName}
+                                    سکوی تخلیه ۰۱ • {receiptDetail.sellerShopName}
                                 </div>
-                                <h3 className="text-base font-extrabold text-slate-900">{receiptDetail.receiptNumber}</h3>
+                                <h3 className="text-base font-extrabold text-slate-900 ">{receiptDetail.receiptNumber}</h3>
                             </div>
                         </div>
-                        <button onClick={() => setReceiptDetail(null)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                        <button onClick={() => setReceiptDetail(null)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition cursor-pointer">
                             <X className="w-4 h-4" />
                         </button>
                     </div>
@@ -249,13 +280,14 @@ export default function IndexPage() {
                     <div className="py-4 space-y-2.5 text-xs">
                         <div className="flex justify-between items-center">
                             <span className="text-slate-400">وضعیت در انبار:</span>
-                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                                receiptDetail.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' :
-                                    receiptDetail.status === 'UnderInspection' ? 'bg-blue-50 text-blue-600 border border-blue-200 animate-pulse' :
-                                        'bg-amber-50 text-amber-600 border border-amber-200'
-                            }`}>
-                {receiptDetail.status}
-              </span>
+                            {(() => {
+                                const badge = getStatusBadge(receiptDetail.status);
+                                return (
+                                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.style}`}>
+                            {badge.label}
+                        </span>
+                                );
+                            })()}
                         </div>
                         <div className="flex justify-between">
                             <span className="text-slate-400">تامین‌کننده:</span>
@@ -284,7 +316,7 @@ export default function IndexPage() {
                                     await loadDetail(receiptDetail.id);
                                     setShowQCModal(true);
                                 }}
-                                className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-md shadow-blue-500/25"
+                                className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-md shadow-blue-500/25 cursor-pointer"
                             >
                                 <Play className="w-3.5 h-3.5 fill-current" />
                                 تخلیه بار و شروع اسکن QC
@@ -295,7 +327,7 @@ export default function IndexPage() {
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setShowQCModal(true)}
-                                    className="flex-1 flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2.5 px-3 rounded-xl text-xs transition border border-blue-200"
+                                    className="flex-1 flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2.5 px-3 rounded-xl text-xs transition border border-blue-200 cursor-pointer"
                                 >
                                     <QrCode className="w-4 h-4" />
                                     ایستگاه بازرسی
@@ -306,7 +338,7 @@ export default function IndexPage() {
                                         await loadDetail(receiptDetail.id);
                                         await fetchReceipts();
                                     }}
-                                    className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-600/20"
+                                    className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition shadow-md shadow-emerald-600/20 cursor-pointer"
                                 >
                                     <CheckCircle2 className="w-4 h-4" />
                                     ترخیص نهایی
@@ -318,24 +350,34 @@ export default function IndexPage() {
             )}
 
             {/* ۵. ویجت رهگیری محموله پایین سمت چپ (Shipment Tracking Stepper) */}
-            <div className="absolute bottom-6 left-6 bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-xl border border-slate-200/80 flex items-center gap-8 z-10">
+            {/* ۵. ویجت رهگیری مرحله‌ای محموله (کاملاً فارسی و راست‌چین) */}
+            <div className="absolute bottom-6 left-6 bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-xl border border-slate-200/80 flex items-center gap-7 z-10" dir="rtl">
                 <div>
                     <div className="flex items-center gap-2 mb-3">
                         <Truck className="w-4 h-4 text-blue-600" />
-                        <span className="font-extrabold text-sm text-slate-800">Shipment Tracking</span>
-                        <span className="text-[11px] font-mono text-slate-400">TRK-2205 • {receiptDetail?.receiptNumber || 'INB-511292'}</span>
+                        <span className="font-extrabold text-sm text-slate-800">رهگیری مرحله‌ای محموله</span>
+                        <span className="text-[11px]  text-slate-400">TRK-2205 • {receiptDetail?.receiptNumber || 'INB-511292'}</span>
                     </div>
 
-                    {/* استپر افقی مطابق عکس */}
-                    <div className="flex items-center gap-4">
+                    {/* استپر افقی راست به چپ */}
+                    <div className="flex items-center gap-3">
                         {[
-                            { label: 'Order Confirmed', time: '06:57', done: true },
-                            { label: 'Shipped', time: '08:25', done: true },
-                            { label: 'Unloading / QC', time: 'In Progress', active: receiptDetail?.status === 'UnderInspection', done: receiptDetail?.status === 'Completed' },
-                            { label: 'Completed', time: 'ETA 10:15', done: receiptDetail?.status === 'Completed' }
+                            { label: 'ثبت سفارش', time: '۰۶:۵۷', done: true },
+                            { label: 'ارسال به انبار', time: '۰۸:۲۵', done: true },
+                            {
+                                label: 'تخلیه و QC',
+                                time: receiptDetail?.status === 'UnderInspection' ? 'در حال انجام' : 'انجام شد',
+                                active: receiptDetail?.status === 'UnderInspection',
+                                done: receiptDetail?.status === 'Completed'
+                            },
+                            {
+                                label: 'شارژ و ترخیص',
+                                time: receiptDetail?.status === 'Completed' ? 'تکمیل شده' : 'در انتظار تایید',
+                                done: receiptDetail?.status === 'Completed'
+                            }
                         ].map((step, idx) => (
                             <React.Fragment key={idx}>
-                                <div className="flex flex-col items-center">
+                                <div className="flex flex-col items-center min-w-[70px]">
                                     <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition ${
                                         step.done ? 'bg-blue-600 text-white shadow-md shadow-blue-500/30' :
                                             step.active ? 'border-2 border-blue-600 text-blue-600 bg-blue-50 animate-pulse' :
@@ -343,38 +385,37 @@ export default function IndexPage() {
                                     }`}>
                                         {step.done ? '✓' : idx + 1}
                                     </div>
-                                    <span className="text-[10px] font-bold text-slate-700 mt-1">{step.label}</span>
-                                    <span className="text-[9px] text-slate-400">{step.time}</span>
+                                    <span className="text-[10px] font-bold text-slate-700 mt-1 whitespace-nowrap">{step.label}</span>
+                                    <span className="text-[9px] text-slate-400 ">{step.time}</span>
                                 </div>
-                                {idx < 3 && <div className={`w-10 h-0.5 mb-5 ${step.done ? 'bg-blue-600' : 'bg-slate-200'}`} />}
+                                {idx < 3 && <div className={`w-8 h-0.5 mb-5 ${step.done ? 'bg-blue-600' : 'bg-slate-200'}`} />}
                             </React.Fragment>
                         ))}
                     </div>
                 </div>
 
-                {/* کارت کوچک کامیون */}
-                <div className="border-l border-slate-200 pl-6 flex items-center gap-3">
-                    <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600">
-                        <Sparkles className="w-6 h-6" />
-                    </div>
+                {/* کارت وضعیت داک و محموله */}
+                <div className="border-r border-slate-200 pr-6 flex items-center gap-3">
                     <div>
-                        <div className="text-xs font-bold text-slate-800">#SHP-78450</div>
-                        <div className="text-[10px] text-emerald-600 font-bold">Unloading 2/2</div>
-                        <div className="text-[10px] text-slate-400">WH-04 • Dock 1</div>
+                        <div className="text-xs font-bold text-slate-800 ">#SHP-78450</div>
+                        <div className="text-[10px] text-emerald-600 font-bold">
+                            {receiptDetail?.status === 'UnderInspection' ? 'در حال تخلیه و بازرسی' :
+                                receiptDetail?.status === 'Completed' ? 'ترخیص شده' : 'آماده پذیرش بار'}
+                        </div>
+                        <div className="text-[10px] text-slate-400">انبار مرکزی • سکوی تخلیه ۰۱</div>
                     </div>
                 </div>
             </div>
-
             {/* ۶. جدول داک‌ها پایین سمت راست (Docks / Inbound List) */}
-            <div className="absolute bottom-6 right-6 w-96 bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-xl border border-slate-200/80 z-10">
+            <div className="absolute bottom-6 right-6 w-96 bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-xl border border-slate-200/80 z-10" dir="rtl">
 
-                {/* تب‌ها */}
+                {/* تب‌ها و سربرگ */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                     <div className="flex gap-2">
-                        <button className="px-3 py-1 bg-slate-900 text-white rounded-xl text-xs font-bold">Docks 4/6</button>
-                        <button className="px-3 py-1 text-slate-500 hover:bg-slate-100 rounded-xl text-xs font-semibold">Trucks {receipts.length}</button>
+                        <button className="px-3 py-1 bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer">سکوی های تخلیه ۴/۶</button>
+                        <button className="px-3 py-1 text-slate-500 hover:bg-slate-100 rounded-xl text-xs font-semibold cursor-pointer">کامیون‌ها {receipts.length}</button>
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-400">Southfield Cross-Dock</span>
+                    <span className="text-[11px] font-semibold text-slate-400">سکوی تخلیه مرکزی</span>
                 </div>
 
                 {/* لیست ردیف‌های داک */}
@@ -390,29 +431,30 @@ export default function IndexPage() {
                                 }`}
                             >
                                 <div className="flex items-center gap-2.5">
-                                    <span className="text-[11px] font-extrabold text-slate-400 font-mono">In {i + 1}</span>
+                                    <span className="text-[11px] font-extrabold text-slate-400 ">ورودی {i + 1}</span>
                                     <div>
-                                        <div className="text-xs font-bold text-slate-800 font-mono">{r.receiptNumber}</div>
+                                        <div className="text-xs font-bold text-slate-800 ">{r.receiptNumber}</div>
                                         <div className="text-[10px] text-slate-400">{r.sellerShopName}</div>
                                     </div>
                                 </div>
 
                                 <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${
-                      r.status === 'Completed' ? 'bg-emerald-50 text-emerald-600' :
-                          r.status === 'UnderInspection' ? 'bg-blue-50 text-blue-600' :
-                              'bg-amber-50 text-amber-600'
-                  }`}>
-                    {r.status === 'UnderInspection' ? 'Unloading' : r.status}
-                  </span>
-                                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                                    {(() => {
+                                        const badge = getStatusBadge(r.status);
+                                        return (
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${badge.style}`}>
+                                    {badge.label}
+                                </span>
+                                        );
+                                    })()}
+                                    {/* چرخش فلش متناسب با جهت راست‌چین */}
+                                    <ChevronRight className="w-4 h-4 text-slate-400 rotate-180" />
                                 </div>
                             </div>
                         );
                     })}
                 </div>
             </div>
-
             {/* مودال بازرسی کیفی برای تک‌تک ردیف‌های کالا (Variants) */}
             {showQCModal && receiptDetail && (
                 <QCInspectionModal
