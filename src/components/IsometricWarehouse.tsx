@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import {Canvas, useFrame} from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, Float, Html } from '@react-three/drei';
 import type { InboundReceiptSummary } from '../types/inbound';
+import {Group} from "three";
 
 interface Props {
     receipts: InboundReceiptSummary[];
@@ -77,26 +78,241 @@ function CargoPallet({ position, receipt, isSelected, onSelect }: {
     );
 }
 
+// ۱. درخت‌های مینیمال پاستلی شبیه عکس
+function StylizedTree({ position }: { position: [number, number, number] }) {
+    return (
+        <group position={position}>
+            {/* تنه درخت */}
+            <mesh position={[0, 0.45, 0]} castShadow>
+                <cylinderGeometry args={[0.06, 0.09, 0.9, 8]} />
+                <meshStandardMaterial color="#854d0e" roughness={0.9} />
+            </mesh>
+            {/* تاج کروی پاستلی */}
+            <mesh position={[0, 1.1, 0]} castShadow>
+                <sphereGeometry args={[0.45, 16, 16]} />
+                <meshStandardMaterial color="#6ee7b7" roughness={0.5} />
+            </mesh>
+        </group>
+    );
+}
+
+// ۲. فنس فلزی دور محوطه انبار
+function PerimeterFence() {
+    const posts = [-16, -12, -8, -4, 0, 4, 8, 12, 16];
+    return (
+        <group position={[0, 0, 7]}>
+            {/* توری فنس */}
+            <mesh position={[0, 0.6, 0]}>
+                <planeGeometry args={[34, 1.2]} />
+                <meshStandardMaterial color="#94a3b8" wireframe transparent opacity={0.35} />
+            </mesh>
+            {/* میله‌های افقی بالا و پایین فنس */}
+            <mesh position={[0, 1.2, 0]}>
+                <boxGeometry args={[34, 0.04, 0.04]} />
+                <meshStandardMaterial color="#64748b" />
+            </mesh>
+            <mesh position={[0, 0.05, 0]}>
+                <boxGeometry args={[34, 0.04, 0.04]} />
+                <meshStandardMaterial color="#64748b" />
+            </mesh>
+            {/* ستون‌های عمودی فنس */}
+            {posts.map((x) => (
+                <mesh key={x} position={[x, 0.6, 0]}>
+                    <cylinderGeometry args={[0.03, 0.03, 1.2, 8]} />
+                    <meshStandardMaterial color="#475569" />
+                </mesh>
+            ))}
+        </group>
+    );
+}
+
+// ۳. کامیون متحرک در حال عبور از جاده بیرونی (انیمیشن دائمی)
+// ۳. کامیون متحرک (حرکت صاف و مستقیم در امتداد جاده)
+// ۳. تریلر متحرک جاده (با کابین نارنجی، کانتینر اسپرت و برندینگ تکنولایف رو به کاربر)
+function MovingRoadTruck() {
+    const truckRef = useRef<THREE.Group>(null);
+
+    useFrame((_, delta) => {
+        if (truckRef.current) {
+            // حرکت روان در طول جاده
+            truckRef.current.position.x += delta * 4.5;
+            // بازگشت به ابتدای جاده پس از خروج از کادر
+            if (truckRef.current.position.x > 25) {
+                truckRef.current.position.x = -25;
+            }
+        }
+    });
+
+    return (
+        <group ref={truckRef} position={[-22, 0, 9.8]} rotation={[0, 0, 0]}>
+
+            {/* ۱. کابین کشنده نارنجی */}
+            <mesh position={[1.5, 0.65, 0]} castShadow>
+                <boxGeometry args={[1.1, 1.1, 1.4]} />
+                <meshStandardMaterial color="#ea580c" roughness={0.3} metalness={0.1} />
+            </mesh>
+
+            {/* سپر و شاسی تیره زیر کابین */}
+            <mesh position={[1.5, 0.25, 0]}>
+                <boxGeometry args={[1.12, 0.15, 1.42]} />
+                <meshStandardMaterial color="#1e293b" />
+            </mesh>
+
+            {/* شیشه دودی جلو */}
+            <mesh position={[1.85, 0.8, 0]}>
+                <boxGeometry args={[0.42, 0.45, 1.25]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.1} />
+            </mesh>
+
+            {/* ۲. کانتینر ترانزیت پشت */}
+            <group position={[-0.4, 0.95, 0]}>
+                {/* بدنه سفید کانتینر */}
+                <mesh castShadow receiveShadow>
+                    <boxGeometry args={[2.8, 1.7, 1.5]} />
+                    <meshStandardMaterial color="#ffffff" roughness={0.25} />
+                </mesh>
+
+                {/* شاسی فلزی تیره زیرین */}
+                <mesh position={[0, -0.83, 0]}>
+                    <boxGeometry args={[2.82, 0.08, 1.4]} />
+                    <meshStandardMaterial color="#1e293b" />
+                </mesh>
+
+                {/* نوار نارنجی شرکتی بدنه */}
+                <mesh position={[0, -0.35, 0.765]}>
+                    <planeGeometry args={[2.7, 0.22]} />
+                    <meshBasicMaterial color="#000" />
+                </mesh>
+
+                {/* نوار باریک فیروزه‌ای زیر خط نارنجی */}
+                <mesh position={[0, -0.5, 0.765]}>
+                    <planeGeometry args={[2.7, 0.04]} />
+                    <meshBasicMaterial color="#000" />
+                </mesh>
+
+                {/* شیارهای عمودی ظریف کانتینر */}
+                {[-1.15, -0.8, 0.8, 1.15].map((x, idx) => (
+                    <mesh key={idx} position={[x, 0.05, 0.76]}>
+                        <boxGeometry args={[0.035, 1.45, 0.02]} />
+                        <meshStandardMaterial color="#e2e8f0" />
+                    </mesh>
+                ))}
+
+                {/* ۳. لوگوی سه‌بعدی تکنولایف چسبیده روی دیواره کانتینر (رو به سمت کاربر) */}
+                <Html
+                    position={[0, 0.22, 0.77]}
+                    rotation={[0, 0, 0]}
+                    transform
+                    scale={0.6}
+                    center
+                >
+                    <div className="flex flex-col items-center justify-center select-none pointer-events-none p-1">
+                        <img
+                            src="https://www.technolife.com/image/static_logo_techno_new.svg"
+                            alt="Technolife Express"
+                            className="h-9 w-auto object-contain drop-shadow-sm"
+                        />
+                    </div>
+                </Html>
+
+                {/* میله‌های قفل درهای عقب کانتینر */}
+                <mesh position={[-1.41, 0, 0.25]}>
+                    <cylinderGeometry args={[0.02, 0.02, 1.4, 8]} />
+                    <meshStandardMaterial color="#334155" metalness={0.7} />
+                </mesh>
+                <mesh position={[-1.41, 0, -0.25]}>
+                    <cylinderGeometry args={[0.02, 0.02, 1.4, 8]} />
+                    <meshStandardMaterial color="#334155" metalness={0.7} />
+                </mesh>
+            </group>
+
+            {/* ۴. چرخ‌های تریلر */}
+            {[-1, 0.4, 1.6].map((x, idx) => (
+                <React.Fragment key={idx}>
+                    <mesh position={[x, 0.22, 0.78]} rotation={[Math.PI / 2, 0, 0]}>
+                        <cylinderGeometry args={[0.22, 0.22, 0.16, 16]} />
+                        <meshStandardMaterial color="#1e293b" />
+                    </mesh>
+                    <mesh position={[x, 0.22, -0.78]} rotation={[Math.PI / 2, 0, 0]}>
+                        <cylinderGeometry args={[0.22, 0.22, 0.16, 16]} />
+                        <meshStandardMaterial color="#1e293b" />
+                    </mesh>
+                </React.Fragment>
+            ))}
+        </group>
+    );
+}
+
+// ۴. خیابان با خط‌کشی منقطع
+function RoadWay() {
+    return (
+        <group position={[0, 0, 10.2]}>
+            {/* آسفالت خیابان به طول ۱۲۰ متر */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} receiveShadow>
+                <planeGeometry args={[120, 5]} />
+                <meshStandardMaterial color="#cbd5e1" />
+            </mesh>
+            {/* خط سفید ممتد حاشیه جاده */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -2.2]}>
+                <planeGeometry args={[120, 0.1]} />
+                <meshBasicMaterial color="#ffffff" />
+            </mesh>
+            {/* خط‌چین‌های منقطع وسط جاده */}
+            {[-45, -35, -25, -15, -5, 5, 15, 25, 35, 45].map((x) => (
+                <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.01, 0]}>
+                    <planeGeometry args={[3, 0.15]} />
+                    <meshBasicMaterial color="#ffffff" />
+                </mesh>
+            ))}
+        </group>
+    );
+}
+
+
 // کامیون بارگیری (Truck)
+// کامیون اصلی پارک شده کنار انبار (با برندینگ سه‌بعدی تکنولایف روی کانتینر)
 function DeliveryTruck({ position }: { position: [number, number, number] }) {
     return (
         <group position={position} rotation={[0, -Math.PI / 2, 0]}>
-            {/* کابین آبی جلوی کامیون */}
-            <mesh position={[2, 0.75, 0]}>
+            {/* ۱. کابین آبی جلوی کامیون */}
+            <mesh position={[2, 0.75, 0]} castShadow>
                 <boxGeometry args={[1.3, 1.3, 1.6]} />
                 <meshStandardMaterial color="#2563eb" />
             </mesh>
+
             {/* شیشه جلو */}
             <mesh position={[2.4, 0.95, 0]}>
                 <boxGeometry args={[0.55, 0.55, 1.4]} />
                 <meshStandardMaterial color="#bfdbfe" roughness={0.1} />
             </mesh>
+
             {/* کانتینر سفید پشت */}
-            <mesh position={[-0.2, 1.1, 0]}>
+            <mesh position={[-0.2, 1.1, 0]} castShadow receiveShadow>
                 <boxGeometry args={[3.2, 1.9, 1.7]} />
-                <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+                <meshStandardMaterial color="#ffffff" roughness={0.3} />
             </mesh>
-            {/* چرخ‌ها */}
+
+            {/* فقط لوگوی تکنولایف در سمت مورد نظر شما */}
+            <Html
+                position={[-0.2, 1.15, -0.86]}
+                rotation={[0, Math.PI, 0]}
+                transform
+                scale={0.7}
+                center
+            >
+                <div className="flex flex-col items-center justify-center select-none pointer-events-none p-1">
+                    <img
+                        src="https://www.technolife.com/image/static_logo_techno_new.svg"
+                        alt="Technolife Delivery"
+                        className="h-10 w-auto object-contain drop-shadow-sm"
+                    />
+                </div>
+            </Html>
+
+
+
+
+            {/* ۴. چرخ‌های کامیون */}
             {[-1.2, 0.8, 2].map((x, i) => (
                 <React.Fragment key={i}>
                     <mesh position={[x, 0.25, 0.85]} rotation={[Math.PI / 2, 0, 0]}>
@@ -112,7 +328,6 @@ function DeliveryTruck({ position }: { position: [number, number, number] }) {
         </group>
     );
 }
-
 // لیفتراک زرد صنعتی (Forklift)
 function Forklift({ position }: { position: [number, number, number] }) {
     return (
@@ -269,11 +484,11 @@ export default function IsometricWarehouse({ receipts, selectedReceiptId, onSele
                     shadow-mapSize={[2048, 2048]}
                 />
                 <directionalLight position={[-10, 15, -10]} intensity={0.4} />
-
+                <color attach="background" args={["#e2e8f0"]} />
                 {/* زمین آسفالت خاکستری روشن محوطه */}
-                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-                    <planeGeometry args={[60, 60]} />
-                    <meshStandardMaterial color="#e2e8f0" />
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
+                    <planeGeometry args={[300, 300]} />
+                    <meshStandardMaterial color="#e2e8f0" roughness={0.9} />
                 </mesh>
 
                 {/* خط‌کشی زرد محل پارک و تخلیه داک‌ها */}
@@ -286,6 +501,21 @@ export default function IsometricWarehouse({ receipts, selectedReceiptId, onSele
 
                 {/* ساختمان انبار و سکوها */}
                 <WarehouseBuilding />
+
+                {/* فنس جداکننده محوطه انبار از خیابان */}
+                <PerimeterFence />
+
+                {/* خیابان بیرونی با خط‌کشی */}
+                <RoadWay />
+
+                {/* کامیون متحرک جاده (انیمیشن عبور و مرور لایو) */}
+                <MovingRoadTruck />
+
+                {/* درخت‌های پاستلی کنار فنس */}
+                <StylizedTree position={[-14, 0, 7.6]} />
+                <StylizedTree position={[-5, 0, 7.6]} />
+                <StylizedTree position={[7, 0, 7.6]} />
+                <StylizedTree position={[15, 0, 7.6]} />
 
                 {/* کامیون پارک شده جلوی داک ۱ در حال تخلیه بار */}
                 <DeliveryTruck position={[-7.5, 0, -1.2]} />
