@@ -205,6 +205,7 @@ function MovingRoadTruck() {
                     transform
                     scale={0.6}
                     center
+                    zIndexRange={[10, 0]}
                 >
                     <div className="flex flex-col items-center justify-center select-none pointer-events-none p-1">
                         <img
@@ -299,6 +300,7 @@ function DeliveryTruck({ position }: { position: [number, number, number] }) {
                 transform
                 scale={0.7}
                 center
+                zIndexRange={[10, 0]}
             >
                 <div className="flex flex-col items-center justify-center select-none pointer-events-none p-1">
                     <img

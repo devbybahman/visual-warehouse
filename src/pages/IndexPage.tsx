@@ -103,30 +103,57 @@ export default function IndexPage() {
             });
         }
     }, []);
-
+    const [pageNumber, setPageNumber] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const pageSize = 4;
     // دریافت لیست رسیدها
-    const fetchReceipts = useCallback(async () => {
+    const fetchReceipts = useCallback(async (page: number = 1) => {
         try {
-            const res = await inboundApi.getReceipts({ pageNumber: 1, pageSize: 10 });
+            const res = await inboundApi.getReceipts({ pageNumber: page, pageSize: 4 });
             const items = res.data.items || [];
             setReceipts(items);
-            if (items.length > 0 && !selectedReceiptId) {
-                loadDetail(items[0].id);
-            }
+            setTotalPages(res.data.totalPages || 1);
+            setPageNumber(res.data.currentPage || page);
         } catch {
-            const demo: InboundReceiptSummary[] = [
-                { id: 8, receiptNumber: "INB-1405-511292", status: "Shipped", sellerShopName: "دیجیتال لایف", sellerCode: "TLS-41462", createdAt: "2026-11-23T19:13:41.18047Z", totalItemsCount: 2 },
-                { id: 7, receiptNumber: "INB-1405-641478", status: "UnderInspection", sellerShopName: "دیجیتال لایف", sellerCode: "TLS-41462", createdAt: "2026-11-23T18:58:20.413859Z", totalItemsCount: 2 },
-                { id: 6, receiptNumber: "INB-1405-177429", status: "Completed", sellerShopName: "دیجیتال لایف", sellerCode: "TLS-41462", createdAt: "2026-11-19T19:10:32.067624Z", totalItemsCount: 2 }
-            ];
-            setReceipts(demo);
-            if (!selectedReceiptId) loadDetail(demo[0].id);
+            // const demo: InboundReceiptSummary[] = [
+            //     { id: 8, receiptNumber: "INB-1405-511292", status: "Shipped", sellerShopName: "دیجیتال لایف", sellerCode: "TLS-41462", createdAt: "2026-11-23T19:13:41.18047Z", totalItemsCount: 2 },
+            //     { id: 7, receiptNumber: "INB-1405-641478", status: "UnderInspection", sellerShopName: "دیجیتال لایف", sellerCode: "TLS-41462", createdAt: "2026-11-23T18:58:20.413859Z", totalItemsCount: 2 },
+            //     { id: 6, receiptNumber: "INB-1405-177429", status: "Completed", sellerShopName: "دیجیتال لایف", sellerCode: "TLS-41462", createdAt: "2026-11-19T19:10:32.067624Z", totalItemsCount: 2 }
+            // ];
+            setTotalPages(2);
         }
-    }, [selectedReceiptId, loadDetail]);
+    }, []);
+    const handlePageChange = (newPage: number) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setPageNumber(newPage);
+            fetchReceipts(newPage);
+        }
+    };
 
     useEffect(() => {
-        fetchReceipts();
-    }, [fetchReceipts]);
+        let isMounted = true;
+
+        const loadInitialData = async () => {
+            try {
+                const res = await inboundApi.getReceipts({ pageNumber: 1, pageSize: 4 });
+                if (isMounted) {
+                    setReceipts(res.data.items || []);
+                    setTotalPages(res.data.totalPages || 1);
+                    setPageNumber(res.data.currentPage || 1);
+                }
+            } catch {
+                if (isMounted) {
+                    setTotalPages(2);
+                }
+            }
+        };
+
+        loadInitialData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     return (
         <div className="relative w-screen h-screen overflow-hidden font-sans select-none bg-[#e8edf5]" dir="ltr">
@@ -406,53 +433,84 @@ export default function IndexPage() {
                     </div>
                 </div>
             </div>
-            {/* ۶. جدول داک‌ها پایین سمت راست (Docks / Inbound List) */}
-            <div className="absolute bottom-6 right-6 w-96 bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-xl border border-slate-200/80 z-10" dir="rtl">
+            {/* ۶. جدول داک‌ها با صفحه‌بندی ۴ تایی */}
+            <div className="absolute bottom-6 right-6 w-96 bg-white/95 backdrop-blur-md rounded-3xl p-5 shadow-xl border border-slate-200/80 z-10 flex flex-col justify-between" dir="rtl">
 
-                {/* تب‌ها و سربرگ */}
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-                    <div className="flex gap-2">
-                        <button className="px-3 py-1 bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer">سکوی های تخلیه ۴/۶</button>
-                        <button className="px-3 py-1 text-slate-500 hover:bg-slate-100 rounded-xl text-xs font-semibold cursor-pointer">کامیون‌ها {receipts.length}</button>
+                <div>
+                    {/* تب‌ها و سربرگ */}
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+                        <div className="flex gap-2">
+                            <button className="px-3 py-1 bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer">
+                                سکوهای تخلیه ۴/۶
+                            </button>
+                            <button className="px-3 py-1 text-slate-500 hover:bg-slate-100 rounded-xl text-xs font-semibold cursor-pointer">
+                                کامیون‌ها {receipts.length}
+                            </button>
+                        </div>
+                        <span className="text-[11px] font-semibold text-slate-400">سکوی تخلیه مرکزی</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-400">سکوی تخلیه مرکزی</span>
-                </div>
 
-                {/* لیست ردیف‌های داک */}
-                <div className="space-y-2">
-                    {receipts.map((r, i) => {
-                        const isSelected = selectedReceiptId === r.id;
-                        return (
-                            <div
-                                key={r.id}
-                                onClick={() => loadDetail(r.id)}
-                                className={`p-2.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
-                                    isSelected ? 'bg-blue-50/80 border-blue-300 shadow-sm' : 'hover:bg-slate-50 border-slate-100'
-                                }`}
-                            >
-                                <div className="flex items-center gap-2.5">
-                                    <span className="text-[11px] font-extrabold text-slate-400 ">ورودی {i + 1}</span>
-                                    <div>
-                                        <div className="text-xs font-bold text-slate-800 ">{r.receiptNumber}</div>
-                                        <div className="text-[10px] text-slate-400">{r.sellerShopName}</div>
+                    {/* لیست ردیف‌های داک (حداکثر ۴ آیتم) */}
+                    <div className="space-y-2">
+                        {receipts.slice(0, 4).map((r, i) => {
+                            const isSelected = selectedReceiptId === r.id;
+                            return (
+                                <div
+                                    key={r.id}
+                                    onClick={() => loadDetail(r.id)}
+                                    className={`p-2.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
+                                        isSelected ? 'bg-blue-50/80 border-blue-300 shadow-sm' : 'hover:bg-slate-50 border-slate-100'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-2.5">
+                            <span className="text-[11px] font-extrabold text-slate-400 font-mono">
+                                ورودی {(pageNumber - 1) * pageSize + i + 1}
+                            </span>
+                                        <div>
+                                            <div className="text-xs font-bold text-slate-800 font-mono">{r.receiptNumber}</div>
+                                            <div className="text-[10px] text-slate-400">{r.sellerShopName}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                        {(() => {
+                                            const badge = getStatusBadge(r.status);
+                                            return (
+                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${badge.style}`}>
+                                        {badge.label}
+                                    </span>
+                                            );
+                                        })()}
+                                        <ChevronRight className="w-4 h-4 text-slate-400 rotate-180" />
                                     </div>
                                 </div>
+                            );
+                        })}
+                    </div>
+                </div>
 
-                                <div className="flex items-center gap-2">
-                                    {(() => {
-                                        const badge = getStatusBadge(r.status);
-                                        return (
-                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${badge.style}`}>
-                                    {badge.label}
-                                </span>
-                                        );
-                                    })()}
-                                    {/* چرخش فلش متناسب با جهت راست‌چین */}
-                                    <ChevronRight className="w-4 h-4 text-slate-400 rotate-180" />
-                                </div>
-                            </div>
-                        );
-                    })}
+                {/* کنترلرهای صفحه‌بندی (Pagination) */}
+                <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+        <span className="text-slate-400 font-mono text-[11px]">
+            صفحه <b className="text-slate-700">{pageNumber}</b> از <b className="text-slate-700">{totalPages}</b>
+        </span>
+
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            onClick={() => handlePageChange(pageNumber - 1)}
+                            disabled={pageNumber <= 1}
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-slate-100 rounded-lg text-slate-700 font-bold transition cursor-pointer disabled:cursor-not-allowed"
+                        >
+                            قبلی
+                        </button>
+                        <button
+                            onClick={() => handlePageChange(pageNumber + 1)}
+                            disabled={pageNumber >= totalPages}
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-slate-100 rounded-lg text-slate-700 font-bold transition cursor-pointer disabled:cursor-not-allowed"
+                        >
+                            بعدی
+                        </button>
+                    </div>
                 </div>
             </div>
             {/* مودال بازرسی کیفی برای تک‌تک ردیف‌های کالا (Variants) */}
